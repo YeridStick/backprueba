@@ -2,12 +2,12 @@ package co.pruebas.model.touristplace;
 import lombok.Builder;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-//import lombok.NoArgsConstructor;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Getter
 @Setter
-//@NoArgsConstructor
+@NoArgsConstructor
 @AllArgsConstructor
 @Builder(toBuilder = true)
 public class TouristPlace {
@@ -15,10 +15,10 @@ public class TouristPlace {
     private String sk;
     private String entityType;
 
-    private Long sitioId;
+    private String sitioId;
     private String name;
     private String description;
-    private String category;
+
     private String municipio;
     private String department;
     private String address;
@@ -29,7 +29,11 @@ public class TouristPlace {
     private Boolean isVerified;
     private String createdAt;
 
-    private Long reviewId;
+    private String categoryId;
+    private String categoryName;
+    private String categoryDescription;
+
+    private String reviewId;
     private String comment;
 
     private String day;
