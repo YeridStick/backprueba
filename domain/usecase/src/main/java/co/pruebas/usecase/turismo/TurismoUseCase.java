@@ -1,10 +1,11 @@
 package co.pruebas.usecase.turismo;
 
-import co.pruebas.model.touristplace.TourisPlaceMetadataDto;
-import co.pruebas.model.touristplace.TouristPlace;
-import co.pruebas.model.touristplace.TouristPlaceReviewDto;
-import co.pruebas.model.touristplace.TouristPlaceVisitDto;
+import co.pruebas.model.category.CategoryItem;
+import co.pruebas.model.category.CreateCategory;
+import co.pruebas.model.review.CreateReview;
+import co.pruebas.model.touristplace.*;
 import co.pruebas.model.touristplace.gateways.TouristPlaceRepository;
+import co.pruebas.model.visitday.CreateVisit;
 import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -15,13 +16,13 @@ public class TurismoUseCase {
 
 
 
-    public Flux<TouristPlace> getAllPlaces() {
+    public Flux<PlaceItem> getAllPlaces() {
         return touristPlaceRepository.findAllPlaces()
                 .onErrorResume(error -> Flux.error(new RuntimeException("Error fetching tourist places: " + error.getMessage(), error)));
     }
 
-    public Mono<TouristPlace> createTouristPlace(TouristPlace touristPlace) {
-        return touristPlaceRepository.createTourisPlace(touristPlace)
+    public Mono<TouristPlace> createTouristPlace(CreatePlace createPlace) {
+        return touristPlaceRepository.createTourisPlace(createPlace)
                 .onErrorResume(error -> Mono.error(new RuntimeException("Error creating tourist place: " + error.getMessage(), error)));
     }
 
@@ -35,18 +36,18 @@ public class TurismoUseCase {
                 .onErrorResume(error -> Mono.error(new RuntimeException("Error fetching place by id " + id + ": " + error.getMessage(), error)));
     }
 
-    public Mono<TouristPlace> saveCategory(TouristPlace touristPlace) {
-        return touristPlaceRepository.createCategory(touristPlace)
+    public Mono<CategoryItem> saveCategory(CreateCategory createCategory) {
+        return touristPlaceRepository.createCategory(createCategory)
                 .onErrorResume(error -> Mono.error(new RuntimeException("Error saving category place: " + error.getMessage(), error)));
     }
 
-    public Mono<TouristPlace> saveVisit(TouristPlace touristPlace) {
-        return touristPlaceRepository.createVisit(touristPlace)
+    public Mono<CreateVisit> saveVisit(CreateVisit createVisit) {
+        return touristPlaceRepository.createVisit(createVisit)
                 .onErrorResume(error -> Mono.error(new RuntimeException("Error saving visit place: " + error.getMessage(), error)));
     }
 
-    public Mono<TouristPlace> saveReview(TouristPlace touristPlace) {
-        return touristPlaceRepository.createReview(touristPlace)
+    public Mono<CreateReview> saveReview(CreateReview createReview) {
+        return touristPlaceRepository.createReview(createReview)
                 .onErrorResume(error -> Mono.error(new RuntimeException("Error saving review place: " + error.getMessage(), error)));
     }
 
@@ -65,9 +66,14 @@ public class TurismoUseCase {
                 .onErrorResume(error -> Mono.error(new RuntimeException("Error fetching visits for tourist place: " + error.getMessage(), error)));
     }
 
-    public Flux<TouristPlace> categoryFindAll() {
+    public Flux<CategoryItem> categoryFindAll() {
         return touristPlaceRepository.getAllCategory()
                 .onErrorResume(error -> Mono.error(new RuntimeException("Error fetching category places: " + error.getMessage(), error)));
+    }
+
+    public Mono<Void> deleteCategory(String categoryId) {
+        return touristPlaceRepository.deleteCategory(categoryId)
+                .onErrorResume(error -> Mono.error(new RuntimeException("Error deleting category: " + error.getMessage(), error)));
     }
 
     public Mono<TouristPlace> getTouristPlaceByIds(String partitionKey, String sortKey) {

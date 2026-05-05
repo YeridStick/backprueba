@@ -4,8 +4,12 @@ import co.pruebas.dynamodb.entity.TouristPlaceEntity;
 import co.pruebas.dynamodb.helper.TemplateAdapterOperations;
 import co.pruebas.dynamodb.util.TouristPlaceEntityType;
 import co.pruebas.dynamodb.util.TouristPlaceKeys;
+import co.pruebas.model.category.CategoryItem;
+import co.pruebas.model.category.CreateCategory;
+import co.pruebas.model.review.CreateReview;
 import co.pruebas.model.touristplace.*;
 import co.pruebas.model.touristplace.gateways.TouristPlaceRepository;
+import co.pruebas.model.visitday.CreateVisit;
 import org.reactivecommons.utils.ObjectMapper;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
@@ -38,38 +42,47 @@ public class TourPlacesAdapterRepository
     }
 
     @Override
-    public Mono<TouristPlace> createTourisPlace(TouristPlace touristPlace) {
+    public Mono<TouristPlace> createTourisPlace(CreatePlace createPlace) {
         String sitioId = UUID.randomUUID().toString();
+        String categoryId = UUID.randomUUID().toString();
 
-        TouristPlace metadata = touristPlace.toBuilder()
+        TouristPlace metadata = TouristPlace.builder()
                 .sitioId(sitioId)
                 .pk(TouristPlaceKeys.sitePk(sitioId))
                 .sk(TouristPlaceKeys.metadataSk())
                 .entityType(TouristPlaceEntityType.SITE.name())
-                .name(touristPlace.getName())
-                .description(touristPlace.getDescription())
-                .address(touristPlace.getAddress())
-                .latitude(touristPlace.getLatitude())
-                .longitude(touristPlace.getLongitude())
+                .name(createPlace.getName())
+                .description(createPlace.getDescription())
+                .address(createPlace.getAddress())
+                .latitude(createPlace.getLatitude())
+                .longitude(createPlace.getLongitude())
+                .municipio(createPlace.getMunicipio())
+                .department(createPlace.getDepartment())
+                .categoryId(TouristPlaceKeys.categoryPk(categoryId))
                 .isActive(true)
                 .isVerified(false)
                 .createdAt(LocalDateTime.now().toString())
                 .build();
 
-        TouristPlace listSiteItems = touristPlace.toBuilder()
+        TouristPlace listSiteItems = TouristPlace.builder()
                 .pk(TouristPlaceKeys.placesPk())
-                .sk(TouristPlaceKeys.sitePk(touristPlace.getSitioId()))
+                .sk(TouristPlaceKeys.sitePk(sitioId))
                 .entityType("SITE_LIST")
-                .name(touristPlace.getName())
-                .description(touristPlace.getDescription())
+                .name(createPlace.getName())
+                .description(createPlace.getDescription())
+                .address(createPlace.getAddress())
+                .latitude(createPlace.getLatitude())
+                .longitude(createPlace.getLongitude())
+                .municipio(createPlace.getMunicipio())
+                .department(createPlace.getDepartment())
                 .build();
 
-        TouristPlace categoryItem = touristPlace.toBuilder()
-                .pk(TouristPlaceKeys.categoryPk(touristPlace.getCategoryId()))
-                .sk(TouristPlaceKeys.sitePk(touristPlace.getSitioId()))
+        TouristPlace categoryItem = TouristPlace.builder()
+                .pk(TouristPlaceKeys.categoryPk(categoryId))
+                .sk(TouristPlaceKeys.sitePk(sitioId))
                 .entityType("SITE_CATEGORY")
-                .categoryName(touristPlace.getCategoryName())
-                .description(touristPlace.getCategoryDescription())
+                .categoryId(TouristPlaceKeys.categoryPk(categoryId))
+                .categoryName(createPlace.getCategoryName())
                 .build();
 
         return save(metadata)
@@ -79,10 +92,10 @@ public class TourPlacesAdapterRepository
     }
 
     @Override
-    public Flux<TouristPlace> findAllPlaces() {
+    public Flux<PlaceItem> findAllPlaces() {
         return queryBySortKeyPrefix(
                 TouristPlaceKeys.placesPk(),
-                TouristPlaceKeys.sitePrefix());
+                TouristPlaceKeys.sitePrefix()).map(this::toPlaceItem);
     }
 
     @Override
@@ -92,58 +105,71 @@ public class TourPlacesAdapterRepository
 
 
     @Override
-    public Mono<TouristPlace> createCategory(TouristPlace touristPlace) {
-        TouristPlace categoryMetadata = touristPlace.toBuilder()
-                .pk(TouristPlaceKeys.categoryPk(touristPlace.getCategoryId()))
+    public Mono<CategoryItem> createCategory(CreateCategory createCategory) {
+        String categoryId = UUID.randomUUID().toString();
+
+        TouristPlace categoryMetadata = TouristPlace.builder()
+                .pk(TouristPlaceKeys.categoryPk(categoryId))
                 .sk(TouristPlaceKeys.metadataSk())
                 .entityType(TouristPlaceEntityType.CATEGORY.name())
+                .categoryId(categoryId)
+                .categoryName(createCategory.getCategoryName())
+                .categoryDescription(createCategory.getCategoryDescription())
                 .build();
 
-        TouristPlace categoryListItem = touristPlace.toBuilder()
+        TouristPlace categoryListItem = TouristPlace.builder()
                 .pk(TouristPlaceKeys.category())
-                .sk(TouristPlaceKeys.categoryPk(touristPlace.getCategoryId()))
+                .sk(TouristPlaceKeys.categoryPk(createCategory.getCategoryId()))
                 .entityType("CATEGORY_LIST")
-                .categoryId(touristPlace.getCategoryId())
-                .categoryName(touristPlace.getCategoryName())
+                .categoryId(createCategory.getCategoryId())
+                .categoryName(createCategory.getCategoryName())
+                .categoryDescription(createCategory.getCategoryDescription())
                 .build();
 
         return save(categoryMetadata)
                 .then(save(categoryListItem))
-                .thenReturn(categoryMetadata);
+                .thenReturn(categoryMetadata).map(this::toCategoryItem);
     }
 
     @Override
-    public Mono<TouristPlace> createVisit(TouristPlace touristPlace) {
-        String pk = TouristPlaceKeys.sitePk(touristPlace.getSitioId());
+    public Mono<CreateVisit> createVisit(CreateVisit createVisit) {
+        String pk = TouristPlaceKeys.sitePk(createVisit.getSitioId());
 
-        TouristPlace visitToSave = touristPlace.toBuilder()
+        TouristPlace visitToSave = TouristPlace.builder()
                 .pk(pk)
-                .sk(TouristPlaceKeys.visitSk(touristPlace.getDay()))
+                .sk(TouristPlaceKeys.visitSk(createVisit.getDay()))
                 .entityType(TouristPlaceEntityType.VISIT.name())
+                .sitioId(createVisit.getSitioId())
+                .day(createVisit.getDay())
                 .build();
 
-        return incrementCounter(pk, TouristPlaceKeys.visitDaySk(touristPlace.getDay()),"visits")
-                .then(incrementCounter(pk, TouristPlaceKeys.visitMonthSk(touristPlace.getDay()),"visits"))
-                .then(incrementCounter(pk, TouristPlaceKeys.visitYearSk(touristPlace.getDay()),"visits"))
+        return incrementCounter(pk, TouristPlaceKeys.visitDaySk(createVisit.getDay()),"visits")
+                .then(incrementCounter(pk, TouristPlaceKeys.visitMonthSk(createVisit.getDay()),"visits"))
+                .then(incrementCounter(pk, TouristPlaceKeys.visitYearSk(createVisit.getDay()),"visits"))
                 .then(incrementCounter(pk, TouristPlaceKeys.metadataSk(), "visits"))
                 .then(save(visitToSave))
-                .thenReturn(touristPlace);
+                .thenReturn(createVisit);
     }
 
     @Override
-    public Mono<TouristPlace> createReview(TouristPlace touristPlace) {
-        String pk = TouristPlaceKeys.sitePk(touristPlace.getSitioId());
+    public Mono<CreateReview> createReview(CreateReview createReview) {
+        String reviewId = UUID.randomUUID().toString();
+        String pk = TouristPlaceKeys.sitePk(createReview.getSitioId());
 
-        TouristPlace reviewToSave = touristPlace.toBuilder()
+        TouristPlace reviewToSave = TouristPlace.builder()
                 .pk(pk)
-                .sk(TouristPlaceKeys.reviewSk(touristPlace.getReviewId()))
+                .sk(TouristPlaceKeys.reviewSk(reviewId))
                 .entityType(TouristPlaceEntityType.REVIEW.name())
+                .sitioId(createReview.getSitioId())
+                .reviewId(reviewId)
+                .comment(createReview.getComment())
+                .rating(createReview.getRating())
                 .createdAt(LocalDateTime.now().toString())
                 .build();
 
         return save(reviewToSave)
                 .then(incrementCounter(pk, TouristPlaceKeys.metadataSk(), "reviewsCount"))
-                .thenReturn(reviewToSave);
+                .thenReturn(createReview);
     }
 
     @Override
@@ -175,12 +201,19 @@ public class TourPlacesAdapterRepository
     }
 
     @Override
-    public Flux<TouristPlace> getAllCategory() {
-        return queryBySortKeyPrefix(
-                TouristPlaceKeys.category(),
-                TouristPlaceKeys.categoryPrefix()
+    public Flux<CategoryItem> getAllCategory() {
+        return queryBySortKeyPrefix(TouristPlaceKeys.category(), TouristPlaceKeys.categoryPrefix())
+                .map(this::toCategoryItem);
+    }
 
-        );
+    @Override
+    public Mono<Void> deleteCategory(String categoryId) {
+        String categoryPk = TouristPlaceKeys.categoryPk(categoryId);
+
+        return queryBySortKeyPrefix(categoryPk, TouristPlaceKeys.sitePrefix())
+                .flatMap(item -> deleteByKey(item.getPk(), item.getSk()))
+                .then(deleteByKey(categoryPk, TouristPlaceKeys.metadataSk()))
+                .then(deleteByKey(TouristPlaceKeys.category(), categoryPk));
     }
 
     @Override
@@ -235,6 +268,27 @@ public class TourPlacesAdapterRepository
                 .sitioId(place.getSitioId())
                 .day(place.getDay())
                 .visits(place.getVisits())
+                .build();
+    }
+
+    private CategoryItem toCategoryItem(TouristPlace place) {
+        return CategoryItem.builder()
+                .categoryId(place.getCategoryId())
+                .categoryDescription(place.getCategoryDescription())
+                .categoryName(place.getCategoryName())
+                .build();
+    }
+
+    private PlaceItem toPlaceItem(TouristPlace place) {
+        return PlaceItem.builder()
+                .sitioId(place.getSk())
+                .name(place.getName())
+                .description(place.getDescription())
+                .address(place.getAddress())
+                .latitude(place.getLatitude())
+                .longitude(place.getLongitude())
+                .municipio(place.getMunicipio())
+                .department(place.getDepartment())
                 .build();
     }
 }

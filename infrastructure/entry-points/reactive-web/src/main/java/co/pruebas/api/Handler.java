@@ -1,8 +1,12 @@
 package co.pruebas.api;
 
 import co.pruebas.api.dto.CreatePlaceDto;
+import co.pruebas.model.category.CreateCategory;
+import co.pruebas.model.review.CreateReview;
+import co.pruebas.model.touristplace.CreatePlace;
 import co.pruebas.model.touristplace.TourisPlaceMetadataDto;
 import co.pruebas.model.touristplace.TouristPlace;
+import co.pruebas.model.visitday.CreateVisit;
 import co.pruebas.usecase.turismo.TurismoUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -28,7 +32,7 @@ public class Handler {
     }
 
     public Mono<ServerResponse> createPlace(ServerRequest request) {
-        return request.bodyToMono(CreatePlaceDto.class)
+        return request.bodyToMono(CreatePlace.class)
                 .flatMap(turismoUseCase::createTouristPlace)
                 .flatMap(place -> ServerResponse.status(HttpStatus.CREATED)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -59,7 +63,7 @@ public class Handler {
     }
 
     public Mono<ServerResponse> saveCategory(ServerRequest request) {
-        return request.bodyToMono(TouristPlace.class)
+        return request.bodyToMono(CreateCategory.class)
                 .flatMap(turismoUseCase::saveCategory)
                 .flatMap(category -> ServerResponse.status(HttpStatus.CREATED)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -67,8 +71,16 @@ public class Handler {
                 .onErrorResume(this::handleError);
     }
 
+    public Mono<ServerResponse> deleteCategory(ServerRequest request) {
+        String categoryId = request.pathVariable("categoryId");
+
+        return turismoUseCase.deleteCategory(categoryId)
+                .then(ServerResponse.noContent().build())
+                .onErrorResume(this::handleError);
+    }
+
     public Mono<ServerResponse> saveVisit(ServerRequest request) {
-        return request.bodyToMono(TouristPlace.class)
+        return request.bodyToMono(CreateVisit.class)
                 .flatMap(turismoUseCase::saveVisit)
                 .flatMap(visit -> ServerResponse.status(HttpStatus.CREATED)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -77,7 +89,7 @@ public class Handler {
     }
 
     public Mono<ServerResponse> saveReview(ServerRequest request) {
-        return request.bodyToMono(TouristPlace.class)
+        return request.bodyToMono(CreateReview.class)
                 .flatMap(turismoUseCase::saveReview)
                 .flatMap(review -> ServerResponse.status(HttpStatus.CREATED)
                         .contentType(MediaType.APPLICATION_JSON)

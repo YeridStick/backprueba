@@ -26,6 +26,7 @@ public class RouterRest {
 
                 .andRoute(POST(BASE_PATH + "/categories"), handler::saveCategory)
                 .andRoute(GET(BASE_PATH + "/categories"), handler::categoryFindAll)
+                .andRoute(DELETE(BASE_PATH + "/categories/{categoryId}"), handler::deleteCategory)
 
                 .andRoute(POST(BASE_PATH + "/visits"), handler::saveVisit)
                 .andRoute(GET(BASE_PATH + "/places/{siteId}/visits"), handler::visitFindBySiteId)

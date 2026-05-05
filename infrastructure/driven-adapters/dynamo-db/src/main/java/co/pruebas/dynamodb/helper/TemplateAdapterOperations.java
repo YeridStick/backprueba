@@ -137,6 +137,18 @@ public abstract class TemplateAdapterOperations<E, K, V> {
         return listOfModel(pagePublisher);
     }
 
+
+    /*
+        Delete
+    * */
+    public Mono<Void> deleteByKey(String pk, String sk) {
+        Key key = Key.builder()
+                .partitionValue(pk)
+                .sortValue(sk)
+                .build();
+        return Mono.fromFuture(table.deleteItem(key)).then();
+    }
+
     /**
      * @return Mono<List < E>>
      * @implNote Bancolombia does not suggest the Scan function for DynamoDB tables due to the low performance resulting
